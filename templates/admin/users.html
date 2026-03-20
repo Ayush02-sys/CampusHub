@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Users{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block content %}
+
+{% if pending_users %}
+<div class="card mb-4 border-warning">
+  <div class="card-header bg-warning bg-opacity-10 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-hourglass-split me-2 text-warning"></i><strong>Pending Approvals</strong></span>
+    <span class="badge bg-warning text-dark">{{ pending_users|length }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Registered</th><th>Assign ID & Approve</th><th></th></tr></thead>
+      <tbody>
+      {% for u in pending_users %}
+      <tr>
+        <td class="fw-semibold">{{ u.full_name }}</td>
+        <td class="text-muted small">{{ u.email }}</td>
+        <td><span class="badge bg-{{ 'primary' if u.role=='teacher' else 'secondary' }}">{{ u.role }}</span></td>
+        <td class="text-muted small">{{ u.created_at.strftime('%d %b %Y') }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('admin_approve_user', uid=u.id) }}"
+                class="d-flex gap-2 align-items-center">
+            {% if u.role == 'student' %}
+            <input type="text" name="roll_number" class="form-control form-control-sm"
+                   placeholder="Roll No e.g. 21CS001" style="width:160px">
+            {% elif u.role == 'teacher' %}
+            <input type="text" name="employee_id" class="form-control form-control-sm"
+                   placeholder="Employee ID e.g. EMP001" style="width:160px">
+            {% endif %}
+            <button class="btn btn-sm btn-success">
+              <i class="bi bi-check-lg"></i> Approve
+            </button>
+          </form>
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('admin_reject_user', uid=u.id) }}"
+                onsubmit="return confirm('Reject and delete this registration?')">
+            <button class="btn btn-sm btn-outline-danger">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-people me-2 text-primary"></i>Active Users</span>
+    <input type="text" id="search" class="form-control form-control-sm" style="width:200px" placeholder="Search…">
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" id="userTable">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>ID / Detail</th><th>Status</th><th>Organiser</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for u in active_users %}
+      <tr>
+        <td class="fw-semibold">{{ u.full_name }}</td>
+        <td class="text-muted small">{{ u.email }}</td>
+        <td><span class="badge bg-{{ 'primary' if u.role=='teacher' else 'secondary' }}">{{ u.role }}</span></td>
+        <td class="text-muted small">
+          {% if u.student_profile %}
+            {{ u.student_profile.roll_number or '—' }} · {{ u.student_profile.branch }}
+          {% elif u.teacher_profile %}
+            {{ u.teacher_profile.employee_id or '—' }} · {{ u.teacher_profile.department }}
+          {% endif %}
+          <!-- Edit ID inline -->
+          <button class="btn btn-link btn-sm p-0 ms-1 text-muted"
+                  onclick="document.getElementById('eid-{{ u.id }}').classList.toggle('d-none')">
+            <i class="bi bi-pencil-square" style="font-size:.7rem"></i>
+          </button>
+          <div id="eid-{{ u.id }}" class="d-none mt-1">
+            <form method="POST" action="{{ url_for('admin_edit_id', uid=u.id) }}" class="d-flex gap-1">
+              {% if u.student_profile %}
+              <input type="text" name="roll_number" class="form-control form-control-sm"
+                     value="{{ u.student_profile.roll_number or '' }}" placeholder="Roll No" style="width:130px">
+              {% elif u.teacher_profile %}
+              <input type="text" name="employee_id" class="form-control form-control-sm"
+                     value="{{ u.teacher_profile.employee_id or '' }}" placeholder="Emp ID" style="width:130px">
+              {% endif %}
+              <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+          </div>
+        </td>
+        <td><span class="badge bg-{{ 'success' if u.is_active else 'secondary' }}">{{ 'Active' if u.is_active else 'Suspended' }}</span></td>
+        <td>
+          {% if u.role == 'teacher' and u.teacher_profile %}
+          <form method="POST" action="{{ url_for('admin_toggle_organiser', uid=u.id) }}">
+            <button class="btn btn-sm btn-{{ 'warning' if u.teacher_profile.is_organiser else 'outline-secondary' }}">
+              {{ '★ Yes' if u.teacher_profile.is_organiser else '☆ No' }}
+            </button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('admin_toggle_user', uid=u.id) }}">
+            <button class="btn btn-sm btn-{{ 'outline-danger' if u.is_active else 'outline-success' }}">
+              {{ 'Suspend' if u.is_active else 'Activate' }}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not active_users %}
+      <tr><td colspan="7" class="text-center text-muted py-4">No approved users yet.</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#userTable tbody tr').forEach(r =>
+    r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Broadcast{% endblock %}
+{% block page_title %}Broadcast Announcement{% endblock %}
+{% block content %}
+<div class="card" style="max-width:600px">
+  <div class="card-header"><i class="bi bi-megaphone me-2 text-primary"></i>Send to All Users</div>
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label">Title</label>
+        <input type="text" name="title" class="form-control" required placeholder="e.g. Holiday Notice">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Message</label>
+        <textarea name="body" class="form-control" rows="5" required placeholder="Write your announcement…"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-megaphone me-1"></i> Broadcast to All Users
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

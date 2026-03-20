@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for val, label, color in [
+    (stats.students,'Students','blue'),
+    (stats.teachers,'Teachers','green'),
+    (stats.clubs,'Clubs','purple'),
+    (stats.pending_events,'Pending Events','yellow'),
+    (stats.open_complaints,'Open Complaints','red')] %}
+  <div class="col-6 col-md-4 col-lg">
+    <div class="stat-card {{ color }}">
+      <div class="stat-value">{{ val }}</div>
+      <div class="stat-label">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar-event me-2 text-primary"></i>Pending Events</span>
+        <a href="{{ url_for('admin_events') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body p-0">
+        {% if pending_events %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>Event</th><th>Date</th><th>By</th><th></th></tr></thead>
+            <tbody>
+            {% for ev in pending_events %}
+            <tr>
+              <td class="fw-semibold">{{ ev.title }}</td>
+              <td class="text-muted small">{{ ev.event_date.strftime('%d %b %Y') }}</td>
+              <td class="text-muted small">{{ ev.creator.full_name }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('admin_review_event', eid=ev.id) }}" class="d-inline">
+                  <input type="hidden" name="action" value="approve">
+                  <input type="hidden" name="rejection_note" value="">
+                  <button class="btn btn-sm btn-success py-0"><i class="bi bi-check-lg"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-check-circle fs-2 d-block mb-2 text-success"></i>No pending events
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-circle me-2 text-danger"></i>Recent Complaints</span>
+        <a href="{{ url_for('admin_complaints') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_complaints %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>Title</th><th>By</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for c in recent_complaints %}
+            <tr>
+              <td class="fw-semibold">{{ c.title }}</td>
+              <td class="text-muted small">{{ c.raiser.full_name }}</td>
+              <td>
+                <span class="badge bg-{{ 'success' if c.status=='resolved' else 'danger' if c.status=='dismissed' else 'warning text-dark' if c.status=='in_review' else 'secondary' }}">
+                  {{ c.status }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-emoji-smile fs-2 d-block mb-2 text-success"></i>No complaints
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header"><i class="bi bi-megaphone me-2 text-primary"></i>Quick Broadcast</div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('admin_announce') }}" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Title</label>
+        <input type="text" name="title" class="form-control" required placeholder="Announcement title">
+      </div>
+      <div class="col-md-7">
+        <label class="form-label">Message</label>
+        <input type="text" name="body" class="form-control" placeholder="Message body…">
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100">Send to All</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

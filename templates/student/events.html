@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Events{% endblock %}
+{% block page_title %}Events{% endblock %}
+{% block content %}
+<p class="text-muted mb-4">Browse approved upcoming events. Schedule clash check runs automatically on enroll.</p>
+{% if events %}
+<div class="row g-4">
+  {% for ev in events %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 border-{{ 'success' if ev.id in enrolled_ids else 'light' }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h6 class="card-title fw-bold mb-0">{{ ev.title }}</h6>
+          {% if ev.id in enrolled_ids %}
+          <span class="badge bg-success">✓ Enrolled</span>
+          {% endif %}
+        </div>
+        {% if ev.description %}
+        <p class="text-muted small">{{ ev.description }}</p>
+        {% endif %}
+        <ul class="list-unstyled small text-muted mb-3">
+          <li><i class="bi bi-calendar me-2"></i>{{ ev.event_date.strftime('%d %b %Y') }}</li>
+          <li><i class="bi bi-clock me-2"></i>{{ ev.start_time }} – {{ ev.end_time }}</li>
+          {% if ev.venue %}<li><i class="bi bi-geo-alt me-2"></i>{{ ev.venue }}</li>{% endif %}
+          <li><i class="bi bi-person me-2"></i>{{ ev.creator.full_name }}</li>
+          <li><i class="bi bi-people me-2"></i>{{ ev.enrollments|length }} enrolled</li>
+        </ul>
+      </div>
+      <div class="card-footer bg-white border-top-0">
+        {% if ev.id in enrolled_ids %}
+        <form method="POST" action="{{ url_for('student_unenroll', eid=ev.id) }}">
+          <button class="btn btn-sm btn-outline-danger w-100">Unenroll</button>
+        </form>
+        {% else %}
+        <form method="POST" action="{{ url_for('student_enroll', eid=ev.id) }}">
+          <button class="btn btn-sm btn-primary w-100">Enroll →</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card text-center py-5">
+  <i class="bi bi-calendar-event fs-1 text-muted d-block mb-2"></i>
+  <p class="text-muted">No upcoming approved events yet.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Teacher Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card blue"><div class="stat-value">{{ subjects|length }}</div><div class="stat-label">Subjects</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card yellow"><div class="stat-value">{{ pending_submissions }}</div><div class="stat-label">Pending Grading</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card purple"><div class="stat-value">{{ unread_notifs }}</div><div class="stat-label">Notifications</div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-book me-2 text-primary"></i>My Subjects</div>
+      <div class="list-group list-group-flush">
+        {% for s in subjects %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">{{ s.name }}</div>
+            <div class="text-muted small">{{ s.code }} · {{ s.branch }} · Sem {{ s.semester }}</div>
+          </div>
+          <a href="{{ url_for('teacher_attendance') }}" class="btn btn-sm btn-outline-primary">Attendance</a>
+        </div>
+        {% endfor %}
+        {% if not subjects %}
+        <div class="text-center text-muted py-4">No subjects assigned yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-file-text me-2 text-primary"></i>Recent Submissions</span>
+        <a href="{{ url_for('teacher_assignments') }}" class="btn btn-sm btn-outline-primary">All →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>Student</th><th>Assignment</th><th>Submitted</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for s in recent_submissions %}
+          <tr>
+            <td class="fw-semibold">{{ s.student.full_name }}</td>
+            <td class="text-muted small">{{ s.assignment.title }}</td>
+            <td class="text-muted small">{{ s.submitted_at.strftime('%d %b, %H:%M') }}</td>
+            <td><span class="badge bg-{{ 'success' if s.status=='graded' else 'danger' if s.status=='late' else 'primary' }}">{{ s.status }}</span></td>
+          </tr>
+          {% endfor %}
+          {% if not recent_submissions %}
+          <tr><td colspan="4" class="text-center text-muted py-3">No submissions yet.</td></tr>
+          {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

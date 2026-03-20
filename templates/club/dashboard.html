@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% block title %}{{ club.name }}{% endblock %}
+{% block page_title %}{{ club.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+  <div>
+    <p class="text-muted mb-0">{{ club.description or 'No description.' }}</p>
+    {% if not is_club_admin and membership and membership.role %}
+    <span class="badge bg-primary mt-1">Your role: {{ membership.role.role_name }}</span>
+    {% endif %}
+  </div>
+  {% if is_club_admin %}<span class="badge bg-dark fs-6 px-3 py-2">🏛 Club Admin</span>{% endif %}
+</div>
+
+<div class="row g-4">
+  <!-- LEFT: Members + Roles -->
+  <div class="col-lg-5">
+    <!-- Members -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-2 text-primary"></i>Members</span>
+        <span class="badge bg-secondary">{{ members|selectattr('status','eq','active')|list|length }} active</span>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for m in members %}
+        <div class="list-group-item py-2">
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
+                 style="width:32px;height:32px;font-size:.8rem;flex-shrink:0">
+              {{ m.student.full_name[0].upper() }}
+            </div>
+            <div class="flex-grow-1 min-width-0">
+              <div class="fw-semibold small text-truncate">{{ m.student.full_name }}</div>
+              <div class="text-muted" style="font-size:.72rem">
+                {{ m.student.student_profile.roll_number if m.student.student_profile else '' }}
+              </div>
+            </div>
+            <div class="d-flex gap-1 align-items-center flex-shrink-0">
+              {% if m.role %}
+              <span class="badge bg-{{ 'warning text-dark' if m.role.is_title_role else 'light text-dark border' }}">
+                {{ m.role.role_name }}
+              </span>
+              {% endif %}
+              <span class="badge bg-{{ 'success' if m.status=='active' else 'warning text-dark' if m.status=='pending' else 'secondary' }}">
+                {{ m.status }}
+              </span>
+            </div>
+          </div>
+
+          {% if is_club_admin or is_title %}
+          <div class="d-flex gap-1 mt-1 ms-5">
+            {% if m.status == 'pending' %}
+            <form method="POST" action="{{ url_for('club_approve_member', cid=club.id, cm_id=m.id) }}">
+              <button class="btn btn-xs btn-success py-0 px-2" style="font-size:.75rem">✓ Approve</button>
+            </form>
+            {% endif %}
+            {% if is_club_admin and m.status == 'active' %}
+            <button class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:.75rem"
+                    onclick="document.getElementById('rf-{{ m.id }}').classList.toggle('d-none')">Role</button>
+            <form method="POST" action="{{ url_for('club_remove_member', cid=club.id, cm_id=m.id) }}"
+                  onsubmit="return confirm('Remove this member?')">
+              <button class="btn btn-xs btn-outline-danger py-0 px-2" style="font-size:.75rem">✗</button>
+            </form>
+            {% endif %}
+          </div>
+          {% if is_club_admin and m.status == 'active' %}
+          <div id="rf-{{ m.id }}" class="d-none ms-5 mt-1">
+            <form method="POST" action="{{ url_for('club_assign_role', cid=club.id, cm_id=m.id) }}"
+                  class="d-flex gap-1">
+              <select name="role_id" class="form-select form-select-sm">
+                <option value="">— No role —</option>
+                {% for r in roles %}
+                <option value="{{ r.id }}" {{ 'selected' if m.club_role_id == r.id }}>
+                  {{ r.role_name }}{{ ' (Title)' if r.is_title_role }}
+                </option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+          </div>
+          {% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% if not members %}
+        <div class="text-center text-muted py-3 small">No members yet.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Roles (Club Admin only) -->
+    {% if is_club_admin %}
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-tag me-2 text-primary"></i>Club Roles</div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for r in roles %}
+          <span class="badge bg-{{ 'warning text-dark' if r.is_title_role else 'secondary' }}">
+            {{ r.role_name }}{% if r.is_title_role %} ★{% endif %}
+          </span>
+          {% endfor %}
+          {% if not roles %}<span class="text-muted small">No roles yet.</span>{% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('club_create_role', cid=club.id) }}"
+              class="d-flex gap-2 align-items-end flex-wrap">
+          <div class="flex-grow-1">
+            <input type="text" name="role_name" class="form-control form-control-sm" placeholder="Role name" required>
+          </div>
+          <div class="form-check mb-1">
+            <input type="checkbox" name="is_title_role" class="form-check-input" id="itr">
+            <label class="form-check-label small" for="itr">Title role</label>
+          </div>
+          <button class="btn btn-sm btn-primary">Add</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Announcement -->
+    {% if is_club_admin or is_title %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-megaphone me-2 text-primary"></i>Send Announcement</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('club_announce', cid=club.id) }}">
+          <div class="mb-2">
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="Title" required>
+          </div>
+          <div class="mb-2">
+            <textarea name="body" class="form-control form-control-sm" rows="2" placeholder="Message to all members…"></textarea>
+          </div>
+          <button class="btn btn-sm btn-primary w-100">Send to All Members</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- RIGHT: Events + Messages -->
+  <div class="col-lg-7">
+    <!-- Events -->
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-calendar-event me-2 text-primary"></i>Events</div>
+      <div class="card-body p-0">
+        {% if is_club_admin or is_title %}
+        <div class="p-3 border-bottom bg-light">
+          <div class="small fw-semibold text-muted mb-2 text-uppercase" style="font-size:.72rem;letter-spacing:.5px">
+            {% if is_club_admin %}Create Event (goes to Main Admin){% else %}Request Event{% endif %}
+          </div>
+          <form method="POST" action="{{ url_for('club_create_event', cid=club.id) }}">
+            <div class="row g-2">
+              <div class="col-12">
+                <input type="text" name="title" class="form-control form-control-sm" placeholder="Event title" required>
+              </div>
+              <div class="col-12">
+                <textarea name="description" class="form-control form-control-sm" rows="1" placeholder="Description (optional)"></textarea>
+              </div>
+              <div class="col-md-6">
+                <input type="date" name="event_date" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-md-6">
+                <input type="text" name="venue" class="form-control form-control-sm" placeholder="Venue">
+              </div>
+              <div class="col-6">
+                <input type="time" name="start_time" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-6">
+                <input type="time" name="end_time" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-12">
+                <button class="btn btn-sm btn-primary w-100">
+                  {% if is_club_admin %}Submit to Admin{% else %}Submit Request{% endif %}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+
+        {% if events %}
+        {% for ev in events %}
+        <div class="p-3 border-bottom">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="fw-semibold">{{ ev.title }}</div>
+              <div class="text-muted small">
+                {{ ev.event_date.strftime('%d %b %Y') }} · {{ ev.start_time }}–{{ ev.end_time }}
+                {% if ev.venue %} · {{ ev.venue }}{% endif %}
+              </div>
+            </div>
+            <span class="badge bg-{{ 'success' if ev.approval_status=='approved' else 'warning text-dark' if 'pending' in ev.approval_status else 'danger' }} flex-shrink-0">
+              {{ ev.approval_status.replace('_',' ') }}
+            </span>
+          </div>
+
+          <!-- Approval stepper -->
+          <div class="step-flow mt-2">
+            {% set steps = [('Draft','draft'),('Club Admin','pending_club_admin'),('Main Admin','pending_main_admin'),('Live','approved')] %}
+            {% for label, key in steps %}
+            <div class="step-item {{ 'done' if ev.approval_status not in ['draft','pending_club_admin','pending_main_admin'] and loop.index < 4 else 'active' if ev.approval_status == key else '' }}">
+              <div class="step-dot"></div> {{ label }}
+            </div>
+            {% if not loop.last %}<div class="step-line"></div>{% endif %}
+            {% endfor %}
+          </div>
+
+          {% if ev.rejection_note %}
+          <div class="text-danger small mt-1"><i class="bi bi-x-circle me-1"></i>{{ ev.rejection_note }}</div>
+          {% endif %}
+
+          {% if is_club_admin and ev.approval_status == 'pending_club_admin' %}
+          <div class="d-flex gap-2 mt-2">
+            <form method="POST" action="{{ url_for('club_forward_event', cid=club.id, eid=ev.id) }}">
+              <button class="btn btn-sm btn-primary">↑ Forward to Admin</button>
+            </form>
+            <button class="btn btn-sm btn-outline-danger"
+                    onclick="document.getElementById('rej-{{ ev.id }}').classList.toggle('d-none')">✗ Reject</button>
+          </div>
+          <div id="rej-{{ ev.id }}" class="d-none mt-2">
+            <form method="POST" action="{{ url_for('club_reject_event', cid=club.id, eid=ev.id) }}"
+                  class="d-flex gap-2">
+              <input type="text" name="rejection_note" class="form-control form-control-sm" placeholder="Reason…" required>
+              <button class="btn btn-sm btn-danger">Confirm</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-center text-muted py-4 small">No events yet.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Messages -->
+    {% if is_club_admin or membership %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-chat-dots me-2 text-primary"></i>Club Thread</div>
+      <div class="card-body p-3">
+        <div class="chat-box" id="chatBox">
+          {% if messages %}
+            {% for m in messages %}
+            <div class="bubble {{ 'mine' if m.sender_id == uid }}">
+              <div class="bubble-inner">
+                <div class="bubble-name">{{ m.sender.full_name }}</div>
+                <div>{{ m.message }}</div>
+                <div class="bubble-time">{{ m.sent_at.strftime('%H:%M') }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+          <div class="text-center text-muted small my-auto">Start the conversation!</div>
+          {% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('club_send_message', cid=club.id) }}" class="d-flex gap-2">
+          <input type="text" name="message" class="form-control form-control-sm" placeholder="Type a message…" required>
+          <button class="btn btn-sm btn-primary"><i class="bi bi-send"></i></button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const box = document.getElementById('chatBox');
+if (box) box.scrollTop = box.scrollHeight;
+</script>
+{% endblock %}

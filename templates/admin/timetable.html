@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Timetable{% endblock %}
+{% block page_title %}Timetable Management{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-plus-circle me-2 text-primary"></i>Add Slot</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Subject</label>
+            <select name="subject_id" class="form-select" required>
+              <option value="">— Select subject —</option>
+              {% for s in subjects %}
+              <option value="{{ s.id }}">{{ s.name }} ({{ s.branch }} · Sem {{ s.semester }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Day</label>
+            <select name="day_of_week" class="form-select" required>
+              {% for d in days %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Start Time</label>
+              <input type="time" name="start_time" class="form-control" required>
+            </div>
+            <div class="col">
+              <label class="form-label">End Time</label>
+              <input type="time" name="end_time" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Room <span class="text-muted">(optional)</span></label>
+            <input type="text" name="room" class="form-control" placeholder="e.g. Room 101">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Add Slot</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-calendar3 me-2 text-primary"></i>All Timetable Slots</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>Subject</th><th>Branch</th><th>Sem</th><th>Day</th><th>Time</th><th>Room</th><th></th></tr></thead>
+          <tbody>
+          {% set branch_sem = namespace(current='') %}
+          {% for slot in slots %}
+          {% set key = slot.subject.branch + '-' + slot.subject.semester|string %}
+          {% if key != branch_sem.current %}
+          {% set branch_sem.current = key %}
+          <tr class="table-light">
+            <td colspan="7" class="fw-semibold small text-muted py-1">
+              {{ slot.subject.branch }} · Semester {{ slot.subject.semester }}
+            </td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td class="fw-semibold">{{ slot.subject.name }}</td>
+            <td class="text-muted small">{{ slot.subject.branch }}</td>
+            <td class="text-muted small">{{ slot.subject.semester }}</td>
+            <td><span class="badge bg-light text-dark border">{{ slot.day_of_week }}</span></td>
+            <td class="text-muted small">{{ slot.start_time }} – {{ slot.end_time }}</td>
+            <td class="text-muted small">{{ slot.room or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin_delete_slot', tid=slot.id) }}"
+                    onsubmit="return confirm('Remove this slot?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not slots %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No slots yet. Add one on the left.</td></tr>
+          {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

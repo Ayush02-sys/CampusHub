@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Complaints{% endblock %}
+{% block page_title %}Complaints{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-exclamation-circle me-2 text-danger"></i>All Complaints</span>
+    <select id="fs" class="form-select form-select-sm w-auto">
+      <option value="">All</option>
+      <option value="pending">Pending</option>
+      <option value="in_review">In Review</option>
+      <option value="resolved">Resolved</option>
+      <option value="dismissed">Dismissed</option>
+    </select>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" id="cTable">
+      <thead><tr><th>Title</th><th>Raised By</th><th>Category</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for c in complaints %}
+      <tr data-status="{{ c.status }}">
+        <td class="fw-semibold">{{ c.title }}</td>
+        <td class="text-muted small">{{ c.raiser.full_name }}</td>
+        <td><span class="badge bg-secondary">{{ c.against_role or 'general' }}</span></td>
+        <td class="text-muted small">{{ c.created_at.strftime('%d %b %Y') }}</td>
+        <td><span class="badge bg-{{ 'success' if c.status=='resolved' else 'danger' if c.status=='dismissed' else 'warning text-dark' if c.status=='in_review' else 'secondary' }}">{{ c.status }}</span></td>
+        <td>
+          <button class="btn btn-sm btn-outline-primary"
+                  onclick="document.getElementById('res-{{ c.id }}').classList.toggle('d-none')">
+            Respond
+          </button>
+          <div id="res-{{ c.id }}" class="d-none mt-2" style="min-width:280px">
+            <div class="card p-3">
+              <p class="small text-muted mb-2">{{ c.description }}</p>
+              {% if c.response %}<p class="small text-info mb-2">Previous: {{ c.response }}</p>{% endif %}
+              <form method="POST" action="{{ url_for('admin_respond_complaint', cid=c.id) }}">
+                <select name="status" class="form-select form-select-sm mb-2">
+                  <option value="in_review" {{ 'selected' if c.status=='in_review' }}>In Review</option>
+                  <option value="resolved" {{ 'selected' if c.status=='resolved' }}>Resolved</option>
+                  <option value="dismissed" {{ 'selected' if c.status=='dismissed' }}>Dismissed</option>
+                </select>
+                <textarea name="response" class="form-control form-control-sm mb-2" rows="2" required placeholder="Response…">{{ c.response or '' }}</textarea>
+                <button class="btn btn-sm btn-primary w-100">Submit</button>
+              </form>
+            </div>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if not complaints %}<div class="text-center text-muted py-4">No complaints found.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('fs').addEventListener('change', function() {
+  const v = this.value;
+  document.querySelectorAll('#cTable tbody tr').forEach(r =>
+    r.style.display = (!v || r.dataset.status === v) ? '' : 'none');
+});
+</script>
+{% endblock %}

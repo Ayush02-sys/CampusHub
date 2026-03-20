@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Clubs{% endblock %}
+{% block page_title %}Clubs{% endblock %}
+{% block content %}
+{% if my_count >= 2 %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>You have reached the maximum of <strong>2 clubs</strong>. Leave one before joining another.</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-plus-circle me-2 text-primary"></i>Request a New Club</div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">Don't see your club? Submit a request — Admin will review it.</p>
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Club Name</label>
+            <input type="text" name="name" class="form-control" required placeholder="e.g. Photography Club">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3" placeholder="What will the club do?"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Submit Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-hourglass me-2 text-warning"></i>My Club Requests</div>
+      <div class="list-group list-group-flush">
+        {% for r in my_requests %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">{{ r.name }}</div>
+            <div class="text-muted small">{{ r.created_at.strftime('%d %b %Y') }}</div>
+          </div>
+          <span class="badge bg-{{ 'success' if r.status=='approved' else 'danger' if r.status=='rejected' else 'warning text-dark' }}">{{ r.status }}</span>
+        </div>
+        {% endfor %}
+        {% if not my_requests %}
+        <div class="text-center text-muted py-3 small">No requests yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for c in clubs %}
+  {% set mem = membership_map.get(c.id) %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 border-{{ 'primary' if mem and mem.status=='active' else 'light' }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h6 class="fw-bold mb-0">{{ c.name }}</h6>
+          {% if mem %}
+          <span class="badge bg-{{ 'primary' if mem.status=='active' else 'warning text-dark' }}">{{ mem.status }}</span>
+          {% endif %}
+        </div>
+        {% if c.description %}<p class="text-muted small">{{ c.description }}</p>{% endif %}
+        <div class="text-muted small">
+          <i class="bi bi-person me-1"></i>{{ c.admin.full_name if c.admin else '—' }}
+          &nbsp;·&nbsp;
+          <i class="bi bi-people me-1"></i>{{ c.memberships|selectattr('status','eq','active')|list|length }} members
+        </div>
+      </div>
+      <div class="card-footer bg-white border-top-0">
+        {% if mem and mem.status == 'active' %}
+          <a href="{{ url_for('club_dashboard', cid=c.id) }}" class="btn btn-sm btn-primary w-100">Open Club →</a>
+        {% elif mem and mem.status == 'pending' %}
+          <button class="btn btn-sm btn-outline-secondary w-100" disabled>Request Pending…</button>
+        {% elif my_count < 2 %}
+          <form method="POST" action="{{ url_for('student_join_club', cid=c.id) }}">
+            <button class="btn btn-sm btn-outline-primary w-100">Request to Join</button>
+          </form>
+        {% else %}
+          <button class="btn btn-sm btn-outline-secondary w-100" disabled>Club limit reached</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% if not clubs %}
+  <div class="col-12 text-center py-5 text-muted">
+    <i class="bi bi-collection fs-1 d-block mb-2"></i>No clubs yet. Be the first to request one!
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

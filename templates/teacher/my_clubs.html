@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}My Clubs{% endblock %}
+{% block page_title %}My Clubs{% endblock %}
+{% block content %}
+{% if clubs %}
+<div class="row g-4">
+  {% for c in clubs %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title fw-bold">{{ c.name }}</h5>
+        <p class="text-muted small">{{ c.description or 'No description.' }}</p>
+        <div class="d-flex gap-3 mb-3 small">
+          <span class="text-success"><i class="bi bi-people me-1"></i>{{ c.memberships|selectattr('status','eq','active')|list|length }} active</span>
+          {% set pending = c.memberships|selectattr('status','eq','pending')|list|length %}
+          {% if pending > 0 %}
+          <span class="text-warning"><i class="bi bi-hourglass me-1"></i>{{ pending }} pending</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-footer bg-white border-top-0">
+        <a href="{{ url_for('club_dashboard', cid=c.id) }}" class="btn btn-primary btn-sm w-100">
+          Open Club Dashboard <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card text-center py-5">
+  <i class="bi bi-collection fs-1 text-muted d-block mb-3"></i>
+  <h5 class="text-muted">Not assigned as Club Admin yet</h5>
+  <p class="text-muted small">Contact the Main Admin to be assigned to a club.</p>
+</div>
+{% endif %}
+{% endblock %}

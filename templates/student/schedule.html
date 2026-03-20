@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Schedule{% endblock %}
+{% block page_title %}My Schedule{% endblock %}
+{% block content %}
+<p class="text-muted mb-3">{{ profile.branch }} · Semester {{ profile.semester }}</p>
+
+<div class="card mb-4">
+  <div class="card-header"><i class="bi bi-calendar3 me-2 text-primary"></i>Weekly Timetable</div>
+  <div class="table-responsive">
+    <table class="table table-bordered mb-0 text-center" style="min-width:700px">
+      <thead class="table-light">
+        <tr>
+          <th style="width:80px">Time</th>
+          {% for day in days %}<th>{{ day[:3] }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% set times = [] %}
+        {% for day in days %}{% for slot in timetable[day] %}{% if slot.start_time not in times %}{% set _ = times.append(slot.start_time) %}{% endif %}{% endfor %}{% endfor %}
+        {% for time in times|sort %}
+        <tr>
+          <td class="text-primary fw-semibold small align-middle">{{ time }}</td>
+          {% for day in days %}
+          <td class="p-1 align-middle">
+            {% for slot in timetable[day] if slot.start_time == time %}
+            <div class="bg-primary bg-opacity-10 border border-primary border-opacity-25 rounded p-1 small">
+              <div class="fw-semibold text-primary">{{ slot.subject.name }}</div>
+              <div class="text-muted" style="font-size:.7rem">{{ slot.subject.code }}{% if slot.room %} · {{ slot.room }}{% endif %}</div>
+            </div>
+            {% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+        {% if not times %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No timetable found for your branch/semester.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if enrolled %}
+<div class="card">
+  <div class="card-header"><i class="bi bi-calendar-event me-2 text-warning"></i>Enrolled Events (Upcoming)</div>
+  <div class="list-group list-group-flush">
+    {% for e in enrolled %}
+    <div class="list-group-item d-flex justify-content-between align-items-center">
+      <div>
+        <div class="fw-semibold">{{ e.event.title }}</div>
+        <div class="text-muted small">{{ e.event.event_date.strftime('%d %b %Y') }} · {{ e.event.start_time }}–{{ e.event.end_time }}{% if e.event.venue %} · {{ e.event.venue }}{% endif %}</div>
+      </div>
+      <span class="badge bg-warning text-dark">Enrolled</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

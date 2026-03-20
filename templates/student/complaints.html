@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Complaints{% endblock %}
+{% block page_title %}Complaints{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-pencil me-2 text-primary"></i>Raise a Complaint</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Category</label>
+            <select name="against_role" id="catSel" class="form-select">
+              <option value="general">General</option>
+              <option value="teacher">Against Teacher</option>
+              <option value="club">Club Related</option>
+              <option value="admin">Administration</option>
+            </select>
+          </div>
+          <div class="mb-3 d-none" id="teacherWrap">
+            <label class="form-label">Select Teacher</label>
+            <select name="target_id" class="form-select">
+              <option value="">— Select —</option>
+              {% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-control" required placeholder="Brief subject">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="4" required placeholder="Describe in detail…"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Submit Complaint</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-list-check me-2 text-primary"></i>My Complaints</div>
+      <div class="list-group list-group-flush">
+        {% for c in complaints %}
+        <div class="list-group-item">
+          <div class="d-flex justify-content-between align-items-start">
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ c.title }}</div>
+              <div class="text-muted small">{{ c.against_role }} · {{ c.created_at.strftime('%d %b %Y') }}</div>
+              {% if c.response %}
+              <div class="alert alert-info py-1 px-2 mt-2 mb-0 small">
+                <i class="bi bi-chat me-1"></i>{{ c.response }}
+              </div>
+              {% endif %}
+            </div>
+            <span class="badge bg-{{ 'success' if c.status=='resolved' else 'danger' if c.status=='dismissed' else 'warning text-dark' if c.status=='in_review' else 'secondary' }} ms-2">
+              {{ c.status.replace('_',' ') }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+        {% if not complaints %}
+        <div class="text-center text-muted py-4">No complaints raised yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('catSel').addEventListener('change', function() {
+  document.getElementById('teacherWrap').classList.toggle('d-none', this.value !== 'teacher');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Complaints{% endblock %}
+{% block page_title %}Complaints Against You{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><i class="bi bi-exclamation-circle me-2 text-danger"></i>Complaints</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Title</th><th>Raised By</th><th>Date</th><th>Status</th><th>Response</th></tr></thead>
+      <tbody>
+      {% for c in complaints %}
+      <tr>
+        <td class="fw-semibold">{{ c.title }}</td>
+        <td class="text-muted small">{{ c.raiser.full_name }}</td>
+        <td class="text-muted small">{{ c.created_at.strftime('%d %b %Y') }}</td>
+        <td><span class="badge bg-{{ 'success' if c.status=='resolved' else 'danger' if c.status=='dismissed' else 'warning text-dark' if c.status=='in_review' else 'secondary' }}">{{ c.status }}</span></td>
+        <td class="text-muted small">{{ c.response or '—' }}</td>
+      </tr>
+      {% endfor %}
+      {% if not complaints %}
+      <tr><td colspan="5" class="text-center text-muted py-4"><i class="bi bi-emoji-smile me-2"></i>No complaints filed against you.</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

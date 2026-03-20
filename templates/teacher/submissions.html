@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Submissions{% endblock %}
+{% block page_title %}Submissions — {{ assignment.title }}{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('teacher_assignments') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to Assignments
+  </a>
+</div>
+<div class="card mb-3">
+  <div class="card-body py-2 px-3">
+    <div class="d-flex flex-wrap gap-3 text-muted small align-items-center">
+      <strong class="text-dark fs-6">{{ assignment.title }}</strong>
+      <span>{{ assignment.subject.name }}</span>
+      <span>Due: {{ assignment.deadline.strftime('%d %b %Y %H:%M') }}</span>
+      <span>Max: {{ assignment.max_marks or '—' }} marks</span>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><i class="bi bi-file-earmark-check me-2 text-primary"></i>{{ submissions|length }} Submissions</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Student</th><th>Roll No</th><th>Submitted At</th><th>Status</th><th>File</th><th>Marks</th><th>Grade</th></tr></thead>
+      <tbody>
+      {% for s in submissions %}
+      <tr>
+        <td class="fw-semibold">{{ s.student.full_name }}</td>
+        <td class="text-muted small">{{ s.student.student_profile.roll_number if s.student.student_profile else '—' }}</td>
+        <td class="text-muted small">{{ s.submitted_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td><span class="badge bg-{{ 'success' if s.status=='graded' else 'danger' if s.status=='late' else 'primary' }}">{{ s.status }}</span></td>
+        <td>
+          {% if s.file_path %}
+          <a href="{{ url_for('static', filename=s.file_path) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download"></i>
+          </a>
+          {% else %}<span class="text-muted">—</span>{% endif %}
+        </td>
+        <td class="text-muted">{{ s.marks_obtained if s.marks_obtained is not none else '—' }}</td>
+        <td>
+          <button class="btn btn-sm btn-outline-primary" onclick="document.getElementById('g-{{ s.id }}').classList.toggle('d-none')">Grade</button>
+          <div id="g-{{ s.id }}" class="d-none mt-2">
+            <form method="POST" action="{{ url_for('teacher_grade', sid=s.id) }}" class="card p-2 border-primary">
+              <input type="number" name="marks" class="form-control form-control-sm mb-1"
+                     placeholder="Marks" value="{{ s.marks_obtained or '' }}" required>
+              <textarea name="feedback" class="form-control form-control-sm mb-1" rows="2"
+                        placeholder="Feedback (optional)">{{ s.feedback or '' }}</textarea>
+              <button class="btn btn-sm btn-primary w-100">Save Grade</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not submissions %}
+      <tr><td colspan="7" class="text-center text-muted py-4">No submissions yet.</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

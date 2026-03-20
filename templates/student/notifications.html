@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><i class="bi bi-bell me-2 text-primary"></i>All Notifications</div>
+  <div class="list-group list-group-flush">
+    {% for n in notifications %}
+    <div class="list-group-item {{ '' if n.is_read else 'bg-light' }}">
+      <div class="d-flex align-items-start gap-3">
+        <span class="fs-5 mt-1">
+          {% if n.type == 'assignment' %}📋{% elif n.type == 'event' %}📅
+          {% elif n.type == 'complaint' %}🚨{% elif n.type == 'club' %}🏛
+          {% elif n.type == 'announcement' %}📢{% else %}🔔{% endif %}
+        </span>
+        <div class="flex-grow-1">
+          <div class="fw-semibold {{ 'text-primary' if not n.is_read }}">{{ n.title }}</div>
+          {% if n.body %}<div class="text-muted small">{{ n.body }}</div>{% endif %}
+          <div class="text-muted small mt-1">
+            {{ n.created_at.strftime('%d %b %Y, %H:%M') }}
+            {% if n.sender %} · from {{ n.sender.full_name }}{% endif %}
+          </div>
+        </div>
+        {% if not n.is_read %}<span class="badge bg-primary rounded-pill">New</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if not notifications %}
+    <div class="text-center text-muted py-5">
+      <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>You're all caught up!
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

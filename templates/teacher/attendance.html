@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-check2-square me-2 text-primary"></i>Select Session</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Subject</label>
+            <select name="subject_id" class="form-select" required>
+              <option value="">— Choose subject —</option>
+              {% for s in subjects %}
+              <option value="{{ s.id }}" {{ 'selected' if subject and subject.id == s.id }}>
+                {{ s.name }} ({{ s.code }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" name="date" class="form-control" required
+                   value="{{ att_date or '' }}" id="dateInput">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Load Students →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {% if students %}
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-2 text-primary"></i>{{ subject.name }} · {{ att_date }}</span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-success" onclick="markAll('present')">✓ All Present</button>
+          <button class="btn btn-sm btn-outline-danger"  onclick="markAll('absent')">✗ All Absent</button>
+        </div>
+      </div>
+      {% if event_map %}
+      <div class="alert alert-info m-3 mb-0 py-2">
+        <i class="bi bi-info-circle me-1"></i>
+        <strong>{{ event_map|length }} student(s)</strong> are at an approved event and pre-marked as Event Excused.
+      </div>
+      {% endif %}
+      <form method="POST">
+        <input type="hidden" name="subject_id" value="{{ subject.id }}">
+        <input type="hidden" name="date" value="{{ att_date }}">
+        <input type="hidden" name="submit_attendance" value="1">
+        <div class="card-body p-0">
+          {% for s in students %}
+          <div class="att-row d-flex align-items-center justify-content-between {{ 'event-flag' if s.id in event_map }}">
+            <div>
+              <div class="fw-semibold">{{ s.full_name }}</div>
+              <div class="text-muted small">{{ s.student_profile.roll_number if s.student_profile else '' }}</div>
+              {% if s.id in event_map %}
+              <div class="text-warning small"><i class="bi bi-geo-alt me-1"></i>At event: {{ event_map[s.id] }}</div>
+              {% endif %}
+            </div>
+            {% if s.id in event_map %}
+              <input type="hidden" name="status_{{ s.id }}" value="event_excused">
+              <span class="badge bg-warning text-dark">Event Excused</span>
+            {% else %}
+            <div class="d-flex gap-3">
+              {% for val, label in [('present','Present'),('absent','Absent'),('late','Late')] %}
+              <div class="form-check mb-0">
+                <input class="form-check-input status-radio" type="radio"
+                       name="status_{{ s.id }}" value="{{ val }}" id="{{ val }}_{{ s.id }}"
+                       {{ 'checked' if val == 'present' }}>
+                <label class="form-check-label small" for="{{ val }}_{{ s.id }}">{{ label }}</label>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="card-footer">
+          <button type="submit" class="btn btn-primary">Save Attendance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('dateInput').value = document.getElementById('dateInput').value ||
+  new Date().toISOString().split('T')[0];
+function markAll(v) {
+  document.querySelectorAll(`.status-radio[value="${v}"]`).forEach(r => r.checked = true);
+}
+</script>
+{% endblock %}

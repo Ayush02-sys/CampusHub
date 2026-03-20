@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><i class="bi bi-bar-chart me-2 text-primary"></i>Student Attendance Summary</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Student</th><th>Branch</th><th>Sem</th><th>Present</th><th>Absent</th><th>Total</th><th style="min-width:160px">Percentage</th></tr></thead>
+      <tbody>
+      {% for student in students %}
+      {% set sp = student.student_profile %}
+      {% set records = student.attendance_records %}
+      {% set total = records|length %}
+      {% set present = records|selectattr('status','in',['present','event_excused','late'])|list|length %}
+      {% set absent = records|selectattr('status','eq','absent')|list|length %}
+      {% set pct = (present / total * 100)|round|int if total > 0 else 0 %}
+      <tr>
+        <td class="fw-semibold">{{ student.full_name }}</td>
+        <td class="text-muted small">{{ sp.branch }}</td>
+        <td class="text-muted small">{{ sp.semester }}</td>
+        <td class="text-success fw-semibold">{{ present }}</td>
+        <td class="text-danger fw-semibold">{{ absent }}</td>
+        <td class="text-muted">{{ total }}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="progress flex-grow-1">
+              <div class="progress-bar bg-{{ 'danger' if pct < 75 else 'warning' if pct < 85 else 'success' }}"
+                   style="width:{{ pct }}%"></div>
+            </div>
+            <span class="small fw-semibold text-{{ 'danger' if pct < 75 else 'warning' if pct < 85 else 'success' }}">
+              {{ pct }}%
+            </span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not students %}
+      <tr><td colspan="7" class="text-center text-muted py-4">No student data yet.</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

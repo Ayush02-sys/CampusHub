@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h5 class="fw-bold mb-0">Hey, {{ current_user_name.split()[0] }} 👋</h5>
+    <span class="text-muted small">{{ profile.branch }} · Semester {{ profile.semester }} · Roll {{ profile.roll_number }}</span>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card blue"><div class="stat-value">{{ upcoming|length }}</div><div class="stat-label">Upcoming Deadlines</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card green"><div class="stat-value">{{ today_slots|length }}</div><div class="stat-label">Classes Today</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card purple"><div class="stat-value">{{ memberships|length }}</div><div class="stat-label">My Clubs</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card yellow"><div class="stat-value">{{ unread }}</div><div class="stat-label">Notifications</div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Today's Classes -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <span><i class="bi bi-calendar3 me-2 text-primary"></i>Today's Classes</span>
+        <a href="{{ url_for('student_schedule') }}" class="btn btn-sm btn-outline-primary">Full Schedule</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for slot in today_slots %}
+        <div class="list-group-item">
+          <div class="d-flex gap-3 align-items-center">
+            <div class="text-primary fw-semibold small text-end" style="min-width:55px">
+              {{ slot.start_time }}<br><span class="text-muted fw-normal">{{ slot.end_time }}</span>
+            </div>
+            <div class="border-start ps-3">
+              <div class="fw-semibold">{{ slot.subject.name }}</div>
+              <div class="text-muted small">
+                {{ slot.subject.teacher.full_name if slot.subject.teacher else '—' }}
+                {% if slot.room %} · {{ slot.room }}{% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+        {% if not today_slots %}
+        <div class="text-center text-muted py-4"><i class="bi bi-sun me-1"></i>No classes today!</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming Assignments -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <span><i class="bi bi-file-text me-2 text-primary"></i>Upcoming Deadlines</span>
+        <a href="{{ url_for('student_assignments') }}" class="btn btn-sm btn-outline-primary">All →</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for a in upcoming %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">{{ a.title }}</div>
+            <div class="text-muted small">{{ a.subject.name }} · Due {{ a.deadline.strftime('%d %b %Y %H:%M') }}</div>
+          </div>
+          {% if a.id in submitted_ids %}
+          <span class="badge bg-success">Submitted</span>
+          {% else %}
+          <span class="badge bg-warning text-dark">Pending</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% if not upcoming %}
+        <div class="text-center text-muted py-4"><i class="bi bi-check-circle me-1 text-success"></i>No pending deadlines!</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Summary -->
+<div class="card mt-4">
+  <div class="card-header d-flex justify-content-between">
+    <span><i class="bi bi-check2-square me-2 text-primary"></i>Attendance Summary</span>
+    <a href="{{ url_for('student_attendance') }}" class="btn btn-sm btn-outline-primary">Details →</a>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for row in att_summary %}
+      <div class="col-md-6 col-lg-4">
+        <div class="border rounded p-3">
+          <div class="fw-semibold mb-1">{{ row.subject.name }}</div>
+          <div class="text-muted small mb-2">{{ row.present }}/{{ row.total }} classes</div>
+          <div class="progress mb-1">
+            <div class="progress-bar bg-{{ 'danger' if row.pct < 75 else 'warning' if row.pct < 85 else 'success' }}"
+                 style="width:{{ row.pct }}%"></div>
+          </div>
+          <div class="small fw-semibold text-{{ 'danger' if row.pct < 75 else 'warning' if row.pct < 85 else 'success' }}">
+            {{ row.pct }}% {% if row.pct < 75 %}<span class="badge bg-danger ms-1">Low!</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% if not att_summary %}
+      <div class="col-12 text-center text-muted py-2">No attendance data yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if memberships %}
+<div class="card mt-4">
+  <div class="card-header"><i class="bi bi-collection me-2 text-primary"></i>My Clubs</div>
+  <div class="card-body d-flex flex-wrap gap-2">
+    {% for m in memberships %}
+    <a href="{{ url_for('club_dashboard', cid=m.club_id) }}"
+       class="btn btn-outline-primary btn-sm">
+      {{ m.club.name }}
+      {% if m.role %}<span class="badge bg-primary ms-1">{{ m.role.role_name }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

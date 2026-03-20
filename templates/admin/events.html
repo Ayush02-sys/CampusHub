@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Events{% endblock %}
+{% block page_title %}Event Management{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-calendar-event me-2 text-primary"></i>All Events</span>
+    <select id="filterStatus" class="form-select form-select-sm w-auto">
+      <option value="">All Statuses</option>
+      <option value="pending_main_admin">Awaiting Approval</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+      <option value="pending_club_admin">With Club Admin</option>
+    </select>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" id="evTable">
+      <thead><tr><th>Title</th><th>Date</th><th>Club</th><th>Created By</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for ev in events %}
+      <tr data-status="{{ ev.approval_status }}">
+        <td>
+          <div class="fw-semibold">{{ ev.title }}</div>
+          {% if ev.description %}<div class="text-muted small">{{ ev.description[:60] }}{% if ev.description|length > 60 %}…{% endif %}</div>{% endif %}
+        </td>
+        <td class="text-muted small">{{ ev.event_date.strftime('%d %b %Y') }}<br>{{ ev.start_time }}–{{ ev.end_time }}</td>
+        <td class="text-muted small">{{ ev.club.name if ev.club else '—' }}</td>
+        <td class="text-muted small">{{ ev.creator.full_name }}</td>
+        <td>
+          <span class="badge bg-{{ 'success' if ev.approval_status=='approved' else 'danger' if ev.approval_status=='rejected' else 'warning text-dark' }}">
+            {{ ev.approval_status.replace('_',' ') }}
+          </span>
+          {% if ev.rejection_note %}<div class="text-danger small mt-1">{{ ev.rejection_note }}</div>{% endif %}
+        </td>
+        <td>
+          {% if ev.approval_status == 'pending_main_admin' %}
+          <div class="d-flex gap-1 flex-wrap">
+            <form method="POST" action="{{ url_for('admin_review_event', eid=ev.id) }}">
+              <input type="hidden" name="action" value="approve">
+              <input type="hidden" name="rejection_note" value="">
+              <button class="btn btn-sm btn-success">✓ Approve</button>
+            </form>
+            <button class="btn btn-sm btn-outline-danger"
+                    onclick="document.getElementById('rj-{{ ev.id }}').classList.toggle('d-none')">
+              ✗ Reject
+            </button>
+          </div>
+          <div id="rj-{{ ev.id }}" class="d-none mt-2">
+            <form method="POST" action="{{ url_for('admin_review_event', eid=ev.id) }}" class="d-flex gap-1">
+              <input type="hidden" name="action" value="reject">
+              <input type="text" name="rejection_note" class="form-control form-control-sm" placeholder="Reason…" required>
+              <button class="btn btn-sm btn-danger">Confirm</button>
+            </form>
+          </div>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('filterStatus').addEventListener('change', function() {
+  const v = this.value;
+  document.querySelectorAll('#evTable tbody tr').forEach(r =>
+    r.style.display = (!v || r.dataset.status === v) ? '' : 'none');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Events{% endblock %}
+{% block page_title %}Events{% endblock %}
+{% block content %}
+{% if is_organiser %}
+<div class="card mb-4" style="max-width:640px">
+  <div class="card-header"><i class="bi bi-plus-circle me-2 text-primary"></i>Create Official Event</div>
+  <div class="card-body">
+    <form method="POST">
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label">Title</label>
+          <input type="text" name="title" class="form-control" required placeholder="e.g. Annual Hackathon 2025">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control" rows="2" placeholder="What is this event about?"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Date</label>
+          <input type="date" name="event_date" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Venue</label>
+          <input type="text" name="venue" class="form-control" placeholder="e.g. Seminar Hall A">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Start Time</label>
+          <input type="time" name="start_time" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">End Time</label>
+          <input type="time" name="end_time" class="form-control" required>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i>Publish Event</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>You need <strong>Organiser</strong> privileges to create events. Contact Admin.</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-calendar-event me-2 text-primary"></i>My Events</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Title</th><th>Date</th><th>Time</th><th>Venue</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for ev in events %}
+      <tr>
+        <td class="fw-semibold">{{ ev.title }}</td>
+        <td class="text-muted small">{{ ev.event_date.strftime('%d %b %Y') }}</td>
+        <td class="text-muted small">{{ ev.start_time }}–{{ ev.end_time }}</td>
+        <td class="text-muted small">{{ ev.venue or '—' }}</td>
+        <td>
+          <span class="badge bg-{{ 'success' if ev.approval_status=='approved' else 'warning text-dark' if 'pending' in ev.approval_status else 'danger' }}">
+            {{ ev.approval_status.replace('_',' ') }}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not events %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No events yet.</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

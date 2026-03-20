@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Clubs{% endblock %}
+{% block page_title %}Club Management{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-hourglass me-2 text-warning"></i>Pending Club Requests</div>
+      <div class="card-body p-0">
+        {% if pending_clubs %}
+          {% for req in pending_clubs %}
+          <div class="p-3 border-bottom">
+            <div class="fw-semibold">{{ req.name }}</div>
+            <div class="text-muted small mb-2">by {{ req.requester.full_name }} · {{ req.created_at.strftime('%d %b %Y') }}</div>
+            {% if req.description %}<p class="small text-muted mb-2">{{ req.description }}</p>{% endif %}
+            <div class="d-flex gap-2 align-items-end flex-wrap">
+              <form method="POST" action="{{ url_for('admin_approve_club', rid=req.id) }}" class="d-flex gap-2 flex-grow-1">
+                <select name="club_admin_id" class="form-select form-select-sm flex-grow-1">
+                  <option value="">— Assign Club Admin (optional) —</option>
+                  {% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-sm btn-success">✓ Approve</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin_reject_club', rid=req.id) }}">
+                <button class="btn btn-sm btn-outline-danger">✗ Reject</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center text-muted py-4">
+            <i class="bi bi-check-circle fs-2 d-block mb-2 text-success"></i>No pending requests
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-collection me-2 text-primary"></i>Active Clubs</div>
+      <div class="card-body p-0">
+        {% if clubs %}
+          {% for c in clubs %}
+          <div class="p-3 border-bottom">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-semibold">{{ c.name }}</div>
+                <div class="text-muted small">
+                  Admin: {{ c.admin.full_name if c.admin else '—' }} ·
+                  {{ c.memberships|selectattr('status','eq','active')|list|length }} members
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline-secondary"
+                      onclick="document.getElementById('ra-{{ c.id }}').classList.toggle('d-none')">
+                Reassign
+              </button>
+            </div>
+            <div id="ra-{{ c.id }}" class="d-none mt-2">
+              <form method="POST" action="{{ url_for('admin_assign_club_admin', cid=c.id) }}" class="d-flex gap-2">
+                <select name="teacher_id" class="form-select form-select-sm">
+                  <option value="">Remove admin</option>
+                  {% for t in teachers %}
+                  <option value="{{ t.id }}" {{ 'selected' if c.club_admin_id == t.id }}>{{ t.full_name }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-sm btn-primary">Save</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center text-muted py-4">
+            <i class="bi bi-collection fs-2 d-block mb-2"></i>No clubs yet
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
